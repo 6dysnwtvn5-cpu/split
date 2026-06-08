@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Upper / Lower Split</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --card: #181818;
+    --border: #2a2a2a;
+    --accent: #e8ff47;
+    --accent2: #ff6b35;
+    --text: #f0f0f0;
+    --muted: #888;
+    --upper-color: #e8ff47;
+    --lower-color: #ff6b35;
+    --active-color: #4fffb0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; overflow-x: hidden; }
+
+  header { padding: 48px 24px 32px; border-bottom: 1px solid var(--border); position: relative; overflow: hidden; }
+  header::before { content: ''; position: absolute; top: -60px; left: -40px; width: 300px; height: 300px; background: radial-gradient(circle, rgba(232,255,71,0.08) 0%, transparent 70%); pointer-events: none; }
+  .header-tag { font-size: 11px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+  h1 { font-family: 'Bebas Neue', sans-serif; font-size: clamp(52px, 10vw, 88px); line-height: 0.9; letter-spacing: 2px; }
+  h1 span { color: var(--accent); }
+  .header-sub { margin-top: 16px; color: var(--muted); font-size: 14px; }
+  .nippard-tag { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 5px 12px; background: rgba(232,255,71,0.08); border: 1px solid rgba(232,255,71,0.2); border-radius: 100px; font-size: 11px; font-weight: 600; letter-spacing: 1px; color: var(--accent); }
+
+  .day-nav { display: flex; gap: 8px; padding: 20px 24px; overflow-x: auto; border-bottom: 1px solid var(--border); scrollbar-width: none; }
+  .day-nav::-webkit-scrollbar { display: none; }
+  .day-btn { flex-shrink: 0; padding: 10px 18px; border-radius: 100px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+  .day-btn:hover { border-color: var(--accent); color: var(--text); }
+  .day-btn.active { background: var(--accent); border-color: var(--accent); color: #000; font-weight: 600; }
+  .day-btn.lower.active { background: var(--lower-color); border-color: var(--lower-color); }
+
+  main { max-width: 800px; margin: 0 auto; padding: 0 16px 80px; }
+  .day-panel { display: none; padding-top: 32px; }
+  .day-panel.active { display: block; }
+
+  .day-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 28px; gap: 16px; }
+  .day-label { font-family: 'Bebas Neue', sans-serif; font-size: 13px; letter-spacing: 3px; color: var(--muted); margin-bottom: 4px; }
+  .day-title { font-family: 'Bebas Neue', sans-serif; font-size: 38px; line-height: 1; letter-spacing: 1px; }
+  .day-title.upper { color: var(--upper-color); }
+  .day-title.lower { color: var(--lower-color); }
+  .day-title.active-rest { color: var(--active-color); }
+  .day-badge { flex-shrink: 0; padding: 6px 14px; border-radius: 100px; font-size: 11px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; }
+  .badge-upper { background: rgba(232,255,71,0.12); color: var(--upper-color); border: 1px solid rgba(232,255,71,0.2); }
+  .badge-lower { background: rgba(255,107,53,0.12); color: var(--lower-color); border: 1px solid rgba(255,107,53,0.2); }
+  .badge-active { background: rgba(79,255,176,0.12); color: var(--active-color); border: 1px solid rgba(79,255,176,0.2); }
+
+  .section-label { font-size: 10px; font-weight: 600; letter-spacing: 2.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; margin-top: 28px; }
+
+  .exercise-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; margin-bottom: 10px; overflow: hidden; transition: border-color 0.2s; }
+  .exercise-card:hover { border-color: #444; }
+  .exercise-header { display: flex; align-items: center; gap: 16px; padding: 16px 20px; cursor: pointer; user-select: none; }
+  .ex-number { font-family: 'Bebas Neue', sans-serif; font-size: 22px; color: var(--border); min-width: 28px; line-height: 1; }
+  .ex-info { flex: 1; }
+  .ex-name { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .ex-sets { font-size: 12px; color: var(--muted); font-weight: 400; }
+  .ex-tag { font-size: 10px; font-weight: 600; letter-spacing: 1px; padding: 3px 9px; border-radius: 100px; text-transform: uppercase; }
+  .tag-kept { background: rgba(232,255,71,0.1); color: var(--accent); }
+  .tag-new { background: rgba(255,107,53,0.12); color: var(--accent2); }
+  .tag-rotation { background: rgba(79,255,176,0.1); color: var(--active-color); }
+  .ex-toggle { color: var(--muted); font-size: 18px; transition: transform 0.25s; flex-shrink: 0; }
+  .exercise-card.open .ex-toggle { transform: rotate(180deg); }
+
+  .video-drawer { display: none; padding: 0 20px 20px; border-top: 1px solid var(--border); }
+  .exercise-card.open .video-drawer { display: block; }
+  .video-wrap { position: relative; padding-bottom: 56.25%; height: 0; border-radius: 10px; overflow: hidden; background: #000; margin-top: 14px; }
+  .video-wrap iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; }
+  .video-tip { margin-top: 12px; font-size: 13px; color: var(--muted); line-height: 1.6; }
+  .video-tip strong { color: var(--text); font-weight: 500; }
+
+  .rotation-block { background: rgba(79,255,176,0.04); border: 1px solid rgba(79,255,176,0.15); border-radius: 16px; padding: 20px; margin-top: 28px; }
+  .rotation-title { font-family: 'Bebas Neue', sans-serif; font-size: 20px; color: var(--active-color); letter-spacing: 1px; margin-bottom: 4px; }
+  .rotation-sub { font-size: 12px; color: var(--muted); margin-bottom: 16px; }
+  .phase-tabs { display: flex; gap: 6px; margin-bottom: 16px; }
+  .phase-tab { padding: 6px 14px; border-radius: 100px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.2s; }
+  .phase-tab.active { background: var(--active-color); color: #000; border-color: var(--active-color); }
+  .phase-content { display: none; }
+  .phase-content.active { display: block; }
+
+  .rest-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 32px; text-align: center; }
+  .rest-icon { font-size: 48px; margin-bottom: 16px; }
+  .rest-card h3 { font-family: 'Bebas Neue', sans-serif; font-size: 28px; letter-spacing: 1px; color: var(--active-color); margin-bottom: 8px; }
+  .rest-card p { color: var(--muted); font-size: 14px; line-height: 1.7; }
+
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; padding: 16px 24px; border-bottom: 1px solid var(--border); font-size: 11px; font-weight: 600; letter-spacing: 0.5px; color: var(--muted); }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+  @media (max-width: 480px) { header { padding: 32px 16px 24px; } .day-nav { padding: 16px; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-tag">5-Day Program</div>
+  <h1>UPPER<br><span>LOWER</span><br>SPLIT</h1>
+  <p class="header-sub">Hypertrophy focus · Tap any exercise to watch form</p>
+  <div class="nippard-tag">⚡ Jeff Nippard Style</div>
+</header>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div> Kept from PPL</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--accent2)"></div> New exercise</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--active-color)"></div> Rotating</div>
+</div>
+
+<nav class="day-nav">
+  <button class="day-btn active" onclick="showDay('d1')">Day 1 · Upper A</button>
+  <button class="day-btn lower" onclick="showDay('d2')">Day 2 · Lower A</button>
+  <button class="day-btn" onclick="showDay('d3')">Day 3 · Rest</button>
+  <button class="day-btn" onclick="showDay('d4')">Day 4 · Upper B</button>
+  <button class="day-btn lower" onclick="showDay('d5')">Day 5 · Lower B</button>
+</nav>
+
+<main>
+
+<!-- ======================== DAY 1: UPPER A ======================== -->
+<div class="day-panel active" id="d1">
+  <div class="day-header">
+    <div>
+      <div class="day-label">Day 1</div>
+      <div class="day-title upper">UPPER A</div>
+    </div>
+    <span class="day-badge badge-upper">Strength Focus</span>
+  </div>
+
+  <div class="section-label">Horizontal Push / Pull</div>
+
+  <div class="exercise-card" onclick="toggle(this)">
+    <div class="exercise-header">
+      <div class="ex-number">01</div>
+      <div class="ex-info">
+        <div class="ex-name">Barbell Bench Press</div>
+        <div class="ex-sets">3–4 sets · 6–8 reps · 2 min rest</div>
+      </div>
+      <span class="ex-tag tag-kept">Kept</span>
+      <span class="ex-toggle">▾</span>
+    </div>
+    <div class="video-drawer">
+      <div class="video-wrap"><iframe src="https://www.youtube.com/embed/vcBig73ojpE" allowfullscreen loading="lazy"></iframe></div>
+      <p class="video-tip"><strong>Nippard cues:</strong> Scapulae retracted and depressed, slight arch, bar path slightly diagonal. Touch lower chest, drive through legs. 3-sec eccentric for max tension.</p>
+    </div>
+  </div>
+
+  <div class="exercise-card" onclick="toggle(this)">
+    <div class="exercise-header">
+      <div class="ex-number">02</div>
+      <div class="ex-info">
+        <div class="ex-name">Chest Supported Machine Row</div>
+        <div class="ex-sets">3 sets · 8–10 reps · 90 sec rest</div>
+      </div>
+      <span class="ex-tag tag-kept">Kept</span>
+      <span class="ex-toggle">▾</span>
+    </div>
+    <div class="video-drawer">
+      <div class="video-wrap"><iframe src="https://www.youtube.com/embed/Wj2PbdqSOmA" allowfullscreen loading="lazy"></iframe></div>
+      <p class="video-tip"><strong>Nippard cues:</strong> Chest pinned to pad the full set. Drive elbows behind the body, not just back. Squeeze the mid-back at end range. 2-sec stretch on return.</p>
+    </div>
+  </div>
+
+  <div class="section-label">Vertical Push / Pull</div>
+
+  <div class="exercise-card" onclick="toggle(this)">
+    <div class="exercise-header">
+      <div class="ex-number">03</div>
+      <div class="ex-info">
+        <div class="ex-name">Close Grip Lat Pulldown</div>
+        <div class="ex-sets">3 sets · 8–10 reps · 90 sec rest</div>
+      </div>
+      <span class="ex-tag tag-kept">Kept</span>
+      <span class="ex-toggle">▾</span>
+    </div>
+    <div class="video-drawer">
+      <div class="video-wrap"><iframe src="https://www.youtube.com/embed/CAwf7n6Luuc" allowfullscreen loading="lazy"></iframe></div>
+      <p class="video-tip"><strong>Nippard cues:</strong> Slight lean back, initiate by depressing the shoulder blades first — not by bending the elbows. Bar to upper chest. Full arm extension at top for a lat stretch every rep.</p>
+    </div>
+  </div>
+
+  <div class="exercise-card" onclick="toggle(this)">
+    <div class="exercise-header">
+      <div class="ex-number">04</div>
+      <div class="ex-info">
+        <div class="ex-name">Dumbbell Overhead Press</div>
+        <div class="ex-sets">3 sets · 8–10 reps · 90 sec rest</div>
+      </div>
+      <span class="ex-tag tag-kept">Kept</span>
+      <span class="ex-toggle">▾</span>
+    </div>
+    <div class="video-drawer">
+      <div class="video-wrap"><iframe src="https://www.youtube.com/embed/qEwKCR5JCog" allowfullscreen loading="lazy"></iframe></div>
+      <p class="video-tip"><strong>Nippard cues:</strong> Neutral spine, ribs down, core braced. Press in a slight arc path. Don't hyperextend at the top — controlled lockout.</p>
+    </div>
+  </div>
+
+  <div class="section-label">Accessories</div>
+
+  <div class="exercise-card" onclick="toggle(this)">
+    <div class="exercise-header">
+      <div class="ex-number">05</div>
+      <div class="ex-info">
+        <div class="ex-name">Cable Lateral Raises</div>
+        <div class="ex-sets">3 sets · 15–20 reps · 60 sec rest</div>
+      </div>
+      <span class="ex-tag tag-kept">Kept</span>
+      <span class="ex-toggle">▾</span>
+    </div>
+    <div class="video-drawer">
+      <div class="video-wrap"><iframe src="https://www.youtube.com/embed/kDqklk2ZFVE" allowfullscreen loading="lazy"></iframe></div>
+      <p class="video-tip"><strong>Nippard cues:</strong> Cable version keeps tension at the bottom unlike dumbbells. Slight forward lean, lead with elbows, thumb slightly down. Stop at shoulder height — going higher is traps, not delts.</p>
+    </div>
+  </div>
+
+  <div class="exercise-card" onclick="toggle(this)">
+    <div class="exercise-header">
+      <div class="ex-number">06</div>
+      <div class="ex-info">
+        <div class="ex-name">Overhead Cable Tricep Extension</div>
+        <div class="ex-sets">3 sets · 10–15 reps · 60 sec rest</div>
+      </div>
+      <span class="ex-tag tag-kept">Kept</span>
+      <span class="ex-toggle">▾</span>
+    </div>
+    <div class="video-drawer">
+      <div class="video-wrap"><iframe src="https://www.youtube.com/embed/YbX7Wd8jQ-Q" allowfullscreen loading="lazy"></iframe></div>
+      <p class="video-tip"><strong>Nippard cues:</strong> Nippard's #1 tricep pick — overhead position maximally stretches the long head. Elbows stay pointing forward, don't flare. Full stretch at bottom is the key.</p>
+    </div>
+  </div>
+
+  <div class="exercise-card" onclick="toggle(this)">
+    <div class="exercise-header">
+      <div class="ex-number">07</div>
+      <div class="ex-info">
+        <div class="ex-name">Face Pulls</div>
+        <div class="ex-sets">2–3 sets · 15–20 reps · 60 sec rest</div>
+      </div>
+      <span class="ex-tag tag-new">New</span>
+      <span class="ex-toggle">▾</span>
+    </div>
+    <div class="video-drawer">
+      <div class="video-wrap"><iframe src="https://www.youtube.com/embed/rep-qVOkqgk" allowfullscreen loading="lazy"></iframe></div>
+      <p class="video-tip"><strong>Nippard cues:</strong> Nippard includes these in almost every upper program for rotator cuff health. Rope at forehead height, pull to face with external rotation — hands finish beside ears. High reps, light weight.</p>
+    </div>
+  </div>
+
+  <!-- BICEP ROTATION -->
+  <div class="rotation-block">
+    <div class="rotation-title">Bicep Rotation</div>
+    <div class="rotation-sub">Swap every 3–4 weeks — Nippard's periodization approach</div>
+    <div class="phase-tabs">
+      <button class="phase-tab active" onclick="showPhase(event,'p1')">Phase 1</button>
+      <button class="phase-tab" onclick="showPhase(event,'p2')">Phase 2</button>
+      <button class="phase-tab" onclick="showPhase(event,'p3')">Phase 3</button>
+    </div>
+    <div class="phase-content active" id="p1">
+      <div class="exercise-card" onclick="toggle(this)" style="margin-bottom:10px">
+        <div class="exercise-header">
+          <div class="ex-number">A</div>
+          <div class="ex-info"><div class="ex-name">Preacher Curls</div><div class="ex-sets">3 sets · 8–10 reps</div></div>
+          <span class="ex-tag tag-rotation">Rotating</span><span class="ex-toggle">▾</span>
+        </div>
+        <div class="video-drawer">
+          <div class="video-wrap"><iframe src="https://www.youtube.com/embed/fIWP-FRFNU0" allowfullscreen loading="lazy"></iframe></div>
+          <p class="video-tip"><strong>Nippard cues:</strong> Upper arm stays on pad. Full stretch at bottom every rep — that's the growth stimulus. Hard squeeze at top. Nippard rates this as one of the best short-head exercises.</p>
+        </div>
+      </div>
+      <div class="exercise-card" onclick="toggle(this)">
+        <div class="exercise-header">
+          <div class="ex-number">B</div>
+          <div class="ex-info"><div class="ex-name">Incline Dumbbell Curls</div><div class="ex-sets">3 sets · 8–10 reps</div></div>
+          <span class="ex-tag tag-rotation">Rotating</span><span class="ex-toggle">▾</span>
+        </div>
+        <div class="video-drawer">
+          <div class="video-wrap"><iframe src="https://www.youtube.com/embed/soxrZlIl35U" allowfullscreen loading="lazy"></iframe></div>
+          <p class="video-tip"><strong>Nippard cues:</strong> Arms hang behind torso — this is the stretched long-head position Nippard constantly emphasizes. Don't swing. Slow 3-sec negative.</p>
+        </div>
+      </div>
+    </div>
+    <div class="phase-content" id="p2">
+      <div class="exercise-card" onclick="toggle(this)" style="margin-bottom:10px">
+        <div class="exercise-header">
+          <div class="ex-number">A</div>
+          <div class="ex-info"><div class="ex-name">Barbell Curls</div><div class="ex-sets">3 sets · 8–10 reps</div></div>
+          <span class="ex-tag tag-rotation">Rotating</span><span class="ex-toggle">▾</span>
+        </div>
+        <div class="video-drawer">
+          <div class="video-wrap"><iframe src="https://www.youtube.com/embed/ykJmrZ5v0Oo" allowfullscreen loading="lazy"></iframe></div>
+          <p class="video-tip"><strong>Nippard cues:</strong> Elbows anchored at sides. Full supination at top. 3-sec negative is key — Nippard always emphasizes the eccentric for hypertrophy.</p>
+        </div>
+      </div>
+      <div class="exercise-card" onclick="toggle(this)">
+        <div class="exercise-header">
+          <div class="ex-number">B</div>
+          <div class="ex-info"><div class="ex-name">Hammer Curls</div><div class="ex-sets">3 sets · 8–10 reps</div></div>
+          <span class="ex-tag tag-rotation">Rotating</span><span class="ex-toggle">▾</span>
+        </div>
+        <div class="video-drawer">
+          <div class="video-wrap"><iframe src="https://www.youtube.com/embed/zC3nLlEvin4" allowfullscreen loading="lazy"></iframe></div>
+          <p class="video-tip"><strong>Nippard cues:</strong> Neutral grip hits brachialis and brachioradialis — gives the arm more thickness. No momentum, controlled tempo.</p>
+        </div>
+      </div>
+    </div>
+    <div class="phase-content" id="p3">
+      <div class="exercise-card" onclick="toggle(this)" style="margin-bottom:10px">
+        <div class="exercise-header">
+          <div class="ex-number">A</div>
+          <div class="ex-info"><div class="ex-name">Cable Curls</div><div class="ex-sets">3 sets · 10–12 reps</div></div>
+          <span class="ex-tag tag-rotation">Rotating</span><span class="ex-toggle">▾</span>
+        </div>
+        <div class="video-drawer">
+          <div class="video-wrap"><iframe src="https://www.youtube.com/embed/NFzTWp2qpiE" allowfullscreen loading="lazy"></iframe></div>
+          <p class="video-tip"><strong>Nippard cues:</strong> Cable maintains constant tension — no slack at the top like dumbbells. Great finishing movement. Control both directions.</p>
+        </div>
+      </div>
+      <div class="exercise-card" onclick="toggle(this)">
+        <div class="exercise-header">
+          <div class="ex-number">B</div>
+          <div class="ex-info"><div class="ex-name">Concentration Curls</div><div class="ex-sets">3 sets · 10–12 reps</div></div>
+          <span class="ex-tag tag-rotation">Rotating</span><span class="ex-toggle">▾</span>
+        </div>
+        <div class="video-drawer">
+          <div class="video-wrap"><iframe src="https://www.youtube.com/embed/Jvj2wV0vOFU" allowfullscreen loading="lazy"></iframe></div>
+          <p class="video-tip"><strong>Nippard cues:</strong> Elbow braced on inner thigh. Peak contraction focus. Full stretch at bottom, hard squeeze at top. Pure isolation — no cheating.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================== DAY 2: LOWER A ======================== -->
+<div class="day-panel" id="d2">
+  <div class="day-header">
+    <div>
+      <div class="day-label">Day 2</div>
+      <div class="day-title lower">LOWER A</div>
+    </div>
+    <span class="day-badge badge-lower">Quad Dominant</span>
+  </div>
+
+  <div class="section-label">Primary Compound</div>
+
+  <div class="exercise-card" onclick="toggle(this)">
+    <div class="exercise-header">
+      <div class="ex-number">01</div>
+      <div class="ex-info">
+        <div class="ex-name">Hack Squat</div>
+        <div class="ex-sets">3–4 sets · 6–10 reps · 2 min rest</div>
+      </div>
+      <span class="ex-tag tag-kept">Kept</span>
+      <span class="ex-toggle">▾</span>
+    </div>
+    <div class="video-drawer">
+      <div class="video-wrap"><iframe src="https://www.youtube.com/embed/0tn5K9NlCfo" allowfullscreen loading="lazy"></iframe></div>
+      <p class="video-tip"><strong>Nippard cues:</strong> Feet mid-platform shoulder-width. Deep as mobility allows — Nippard emphasizes deep range for VMO development. Drive through full foot, don't let knees cave in on ascent.</p>
+    </div>
+  </div>
+
+  <div class="exercise-card" onclick="toggle(this)">
+    <div class="exercise-header">
+      <div class="ex-number">02</div>
+      <div class="ex-info">
+        <div class="ex-name">Romanian Deadlift (RDL)</div>
+        <div class="ex-sets">3 sets · 8–10 reps · 2 min rest</div>
+      </div>
+      <span class="ex-tag tag-kept">Kept</span>
+      <span class="ex-toggle">▾</span>
+    </div>
+    <div class="video-drawer">
+      <div class="video-wrap"><iframe src="https://www.youtube.com/embed/JCXUYuzwNrM" allowfullscreen loading="lazy"></iframe></div>
+      <p class="video-tip"><strong>Nippard cues:</strong> Hinge at the hips — push your hips back, not down. Bar stays close to legs. Feel the hamstring stretch at the bottom — Nippard prioritizes the stretched position for hamstring growth.</p>
+    </div>
+  </div>
+
+  <div class="section-label">Isolation & Accessories</div>
+
+  <div class="exercise-card" onclick="toggle(this)">
+    <div class="exercise-header">
+      <div class="ex-number">03</div>
+      <div class="ex-info">
+        <div class="ex-name">Leg Press</div>
+        <div class="ex-sets">3 sets · 10–12 reps · 90 sec rest</div>
+      </div>
+      <span class="ex-tag tag-new">New</span>
+      <span class="ex-toggle">▾</span>
+    </div>
+    <div class="video-drawer">
+      <div class="video-wrap"><iframe src="https://www.youtube.com/embed/IZxyjW7MPJQ" allowfullscreen loading="lazy"></iframe></div>
+      <p class="video-tip"><strong>Nippard cues:</strong> Nippard uses this as a quad volume builder after the main squat movement. Feet shoulder-width, mid-platform. Go deep without lower back losing contact with pad. Don't lock out knees.</p>
+    </div>
+  </div>
+
+  <div class="exercise-card" onclick="toggle(this)">
+    <div class="exercise-header">
+      <div class="ex-number">04</div>
+      <div class="ex-info">
+        <div class="ex-name">Leg Extensions</div>
+        <div class="ex-sets">3 sets · 10–15 reps · 60 sec rest</div>
+      </div>
+      <span class="ex-tag tag-kept">Kept</span>
+      <span class="ex-toggle">▾</span>
+    </div>
+    <div class="video-drawer">
+      <div class="video-wrap"><iframe src="https://www.youtube.com/embed/YyvSfVjQeL0" allowfullscreen loading="lazy"></iframe></div>
+      <p class="video-tip"><strong>Nippard cues:</strong> Sit upright, pad just above ankles. Full extension — 1-sec squeeze at top for VMO activation. 3-sec negative. Nippard includes these for quad isolation that compounds can't fully target.</p>
+    </div>
+  </div>
+
+  <div class="exercise-card" onclick="toggle(this)">
+    <div class="exercise-header">
+      <div class="ex-number">05</div>
+      <div class="ex-info">
+        <div class="ex-name">Seated Leg Curls</div>
+        <div class="ex-sets">3 sets · 10–15 reps · 60 sec rest</div>
+      </div>
+      <span class="ex-tag tag-kept">Kept</span>
+      <span class="ex-toggle">▾</span>
+    </div>
+    <div class="video-drawer">
+      <div class="video-wrap"><iframe src="https://www.youtube.com/embed/1Tq3QdYUuHs" allowfullscreen loading="lazy"></iframe></div>
+      <p class="video-tip"><strong>Nippard cues:</strong> Nippard prefers seated over lying because hips are flexed — this puts the hamstring in a longer position, maximizing the hypertrophy stimulus. Full range, control the return.</p>
+    </div>
+  </div>
+
+  <div class="exercise-card" onclick="toggle(this)">
+    <div class="exercise-header">
+      <div class="ex-number">06</div>
+      <div class="ex-info">
+        <div class="ex-name">Abductors (Machine)</div>
+        <div class="ex-sets">3 sets · 15–20 reps · 60 sec rest</div>
+      </div>
+      <span class="ex-tag tag-kept">Kept</span>
+      <span class="ex-toggle">▾</span>
+    </div>
+    <div class="video-drawer">
+      <div class="video-wrap"><iframe src="https://www.youtube.com/embed/Ywno2tBNpkY" allowfullscreen loading="lazy"></iframe></div>
+      <p class="video-tip"><strong>Nippard cues:</strong> Squeeze glute med at peak. Controlled tempo both ways — don't just swing the weight out with momentum.</p>
+    </div>
+  </div>
+
+  <div class="exercise-card" onclick="toggle(this)">
+    <div class="exercise-header">
+      <div class="ex-number">07</div>
+      <div class="ex-info">
+        <div class="ex-name">Standing Calf Raises</div>
+        <div class="ex-sets">4 sets · 10–12 reps · 60 sec rest</div>
+      </div>
+      <span class="ex-tag tag-kept">Kept</span>
+      <span class="ex-toggle">▾</span>
+    </div>
+    <div class="video-drawer">
+      <div class="video-wrap"><iframe src="https://www.youtube.com/embed/JbyjNymZOt0" allowfullscreen loading="lazy"></iframe></div>
+      <p class="video-tip"><strong>Nippard cues:</strong> Full stretch at the bottom every single rep — Nippard says most people skip this and that's why their calves don't grow. 2-sec up, 3-sec down. Slow tempo is the key.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ======================== DAY 3: REST ======================== -->
+<div class="day-panel" id="d3">
+  <div class="day-header">
+    <div>
+      <div class="day-label">Day 3</div>
+      <div class="day-title active-rest">RECOVERY</div>
+    </div>
+    <span class="day-badge badge-active">Active Rest</span>
+  </div>
+  <div class="rest-card">
+    <div class="rest-icon">🛌</div>
+    <h3>Rest & Recover</h3>
+    <p>As Nippard says — you grow outside the gym. Keep this day light: a walk, stretching, or mobility work only. Hit 0.7–1g protein per lb of bodyweight and prioritize 7–9 hours of sleep. You'll perform better on Upper B and Lower B for it.</p>
+  </div>
+</div>
+
+<!-- ======================== DAY 4: UPPER B ======================== -->
+<div class="day-panel" id="d4">
+  <div class="day-header">
+    <div>
+      <div class="day-label">Day 4</div>
+      <div class="day-title upper">UPPER B</div>
+    </div>
+    <span class="day-badge badge-upper">Volume Focus</span>
+  </div>
+
+  <div class="section-label">Horizontal Push / Pull</div>
+
+  <div class="exercise-card" onclick="toggle(this)">
+    <div class="exercise-header">
+      <div class="ex-number">01</div>
+      <div class="ex-info">
+        <div class="ex-name">Incline Dumbbell Press</div>
+        <div class="ex-sets">3–4 sets · 8–12 reps · 2 min rest</div>
+      </div>
+      <span class="ex-tag tag-new">New</span>
+      <span class="ex-toggle">▾</span>
+    </div>
+    <div class="video-drawer">
+      <div class="video-wrap"><iframe src="https://www.youtube.com/embed/8iPEnn-ltC8" allowfullscreen loading="lazy"></iframe></div>
+      <p class="video-tip"><strong>Nippard cues:</strong> 30–45° angle targets upper chest — Nippard uses this as his secondary press on Upper B to hit clavicular head of pec. Press in a slight arc, control the stretch at the bottom.</p>
+    </div>
+  </div>
+
+  <div class="exercise-card" onclick="toggle(this)">
+    <div class="exercise-header">
+      <div class="ex-number">02</div>
+      <div class="ex-info">
+        <div class="ex-name">Seated Cable Row (Close Grip)</div>
+        <div class="ex-sets">3 sets · 8–12 reps · 90 sec rest</div>
+      </div>
+      <span class="ex-tag tag-new">New</span>
+      <span class="ex-toggle">▾</span>
+    </div>
+    <div class="video-drawer">
+      <div class="video-wrap"><iframe src="https://www.youtube.com/embed/GZbfZ033f74" allowfullscreen loading="lazy"></iframe></div>
+      <p class="video-tip"><strong>Nippard cues:</strong> Sit tall, slight chest out. Pull to lower sternum with elbows tracking past torso. Fully extend arms on return for a complete lat stretch — Nippard always emphasizes this full ROM.</p>
+    </div>
+  </div>
+
+  <div class="section-label">Vertical Push / Pull</div>
+
+  <div class="exercise-card" onclick="toggle(this)">
+    <div class="exercise-header">
+      <div class="ex-number">03</div>
+      <div class="ex-info">
+        <div class="ex-name">Wide Grip Lat Pulldown</div>
+        <div class="ex-sets">3 sets · 8–12 reps · 90 sec rest</div>
+      </div>
+      <span class="ex-tag tag-new">New</span>
+      <span class="ex-toggle">▾</span>
+    </div>
+    <div class="video-drawer">
+      <div class="video-wrap"><iframe src="https://www.youtube.com/embed/CAwf7n6Luuc" allowfullscreen loading="lazy"></iframe></div>
+      <p class="video-tip"><strong>Nippard cues:</strong> Wider grip emphasizes lat width differently from close grip day. Same initiation cue — depress shoulder blades first. Full arm extension at top every rep.</p>
+    </div>
+  </div>
+
+  <div class="exercise-card" onclick="toggle(this)">
+    <div class="exercise-header">
+      <div class="ex-number">04</div>
+      <div class="ex-info">
+        <div class="ex-name">Dumbbell Lateral Raises</div>
+        <div class="ex-sets">3 sets · 15–20 reps · 60 sec rest</div>
+      </div>
+      <span class="ex-tag tag-kept">Kept</span>
+      <span class="ex-toggle">▾</span>
+    </div>
+    <div class="video-drawer">
+      <div class="video-wrap"><iframe src="https://www.youtube.com/embed/kDqklk2ZFVE" allowfullscreen loading="lazy"></iframe></div>
+      <p class="video-tip"><strong>Nippard cues:</strong> Slight forward lean. Lead with elbows, not wrists. Thumb slightly down. Stop at shoulder height — going higher recruits traps. Slow lower is where the work happens.</p>
+    </div>
+  </div>
+
+  <div class="section-label">Accessories</div>
+
+  <div class="exercise-card" onclick="toggle(this)">
+    <div class="exercise-header">
+      <div class="ex-number">05</div>
+      <div class="ex-info">
+        <div class="ex-name">Pec Deck / Cable Flyes</div>
+        <div class="ex-sets">3 sets · 12–15 reps · 60 sec rest</div>
+      </div>
+      <span class="ex-tag tag-kept">Kept</span>
+      <span class="ex-toggle">▾</span>
+    </div>
+    <div class="video-drawer">
+      <div class="video-wrap"><iframe src="https://www.youtube.com/embed/Z57CtFmRMxA" allowfullscreen loading="lazy"></iframe></div>
+      <p class="video-tip"><strong>Nippard cues:</strong> Arms slightly bent throughout. The stretch at the open position is where Nippard says the growth signal is strongest — don't rush through it. Control the negative.</p>
+    </div>
+  </div>
+
+  <div class="exercise-card" onclick="toggle(this)">
+    <div class="exercise-header">
+      <div class="ex-number">06</div>
+      <div class="ex-info">
+        <div class="ex-name">Reverse Cable Flyes</div>
+        <div class="ex-sets">3 sets · 12–15 reps · 60 sec rest</div>
+      </div>
+      <span class="ex-tag tag-kept">Kept</span>
+      <span class="ex-toggle">▾</span>
+    </div>
+    <div class="video-drawer">
+      <div class="video-wrap"><iframe src="https://www.youtube.com/embed/EA7u4Q_8HQ0" allowfullscreen loading="lazy"></iframe></div>
+      <p class="video-tip"><strong>Nippard cues:</strong> Cables crossed, slight forward lean. Pull apart and back, arms wide at rear. Hold 1 second — great for rear delts and rhomboids which most people undertrain.</p>
+    </div>
+  </div>
+
+  <div class="exercise-card" onclick="toggle(this)">
+    <div class="exercise-header">
+      <div class="ex-number">07</div>
+      <div class="ex-info">
+        <div class="ex-name">Tricep Pushdown (Straight Bar)</div>
+        <div class="ex-sets">3 sets · 10–15 reps · 60 sec rest</div>
+      </div>
+      <span class="ex-tag tag-kept">Kept</span>
+      <span class="ex-toggle">▾</span>
+    </div>
+    <div class="video-drawer">
+      <div class="video-wrap"><iframe src="https://www.youtube.com/embed/2-LAMcpzODU" allowfullscreen loading="lazy"></iframe></div>
+      <p class="video-tip"><strong>Nippard cues:</strong> Elbows stay pinned to sides throughout. Full extension at the bottom — squeeze hard. Don't let upper arms drift forward. Nippard pairs this with overhead extension across the week for full tricep coverage.</p>
+    </div>
+  </div>
+
+  <!-- BICEP ROTATION Upper B -->
+  <div class="rotation-block">
+    <div class="rotation-title">Bicep Rotation</div>
+    <div class="rotation-sub">Match the same phase as Upper A</div>
+    <div class="phase-tabs">
+      <button class="phase-tab active" onclick="showPhase(event,'p1b')">Phase 1</button>
+      <button class="phase-tab" onclick="showPhase(event,'p2b')">Phase 2</button>
+      <button class="phase-tab" onclick="showPhase(event,'p3b')">Phase 3</button>
+    </div>
+    <div class="phase-content active" id="p1b">
+      <div class="exercise-card" onclick="toggle(this)" style="margin-bottom:10px">
+        <div class="exercise-header">
+          <div class="ex-number">A</div>
+          <div class="ex-info"><div class="ex-name">Preacher Curls</div><div class="ex-sets">3 sets · 8–10 reps</div></div>
+          <span class="ex-tag tag-rotation">Rotating</span><span class="ex-toggle">▾</span>
+        </div>
+        <div class="video-drawer">
+          <div class="video-wrap"><iframe src="https://www.youtube.com/embed/fIWP-FRFNU0" allowfullscreen loading="lazy"></iframe></div>
+          <p class="video-tip"><strong>Nippard cues:</strong> Upper arm on pad. Full stretch at bottom — squeeze hard at top.</p>
+        </div>
+      </div>
+      <div class="exercise-card" onclick="toggle(this)">
+        <div class="exercise-header">
+          <div class="ex-number">B</div>
+          <div class="ex-info"><div class="ex-name">Incline Dumbbell Curls</div><div class="ex-sets">3 sets · 8–10 reps</div></div>
+          <span class="ex-tag tag-rotation">Rotating</span><span class="ex-toggle">▾</span>
+        </div>
+        <div class="video-drawer">
+          <div class="video-wrap"><iframe src="https://www.youtube.com/embed/soxrZlIl35U" allowfullscreen loading="lazy"></iframe></div>
+          <p class="video-tip"><strong>Nippard cues:</strong> Long-head stretch is the whole point. Slow 3-sec negative.</p>
+        </div>
+      </div>
+    </div>
+    <div class="phase-content" id="p2b">
+      <div class="exercise-card" onclick="toggle(this)" style="margin-bottom:10px">
+        <div class="exercise-header">
+          <div class="ex-number">A</div>
+          <div class="ex-info"><div class="ex-name">Barbell Curls</div><div class="ex-sets">3 sets · 8–10 reps</div></div>
+          <span class="ex-tag tag-rotation">Rotating</span><span class="ex-toggle">▾</span>
+        </div>
+        <div class="video-drawer">
+          <div class="video-wrap"><iframe src="https://www.youtube.com/embed/ykJmrZ5v0Oo" allowfullscreen loading="lazy"></iframe></div>
+          <p class="video-tip"><strong>Nippard cues:</strong> Elbows anchored. Supinate at top. 3-sec eccentric.</p>
+        </div>
+      </div>
+      <div class="exercise-card" onclick="toggle(this)">
+        <div class="exercise-header">
+          <div class="ex-number">B</div>
+          <div class="ex-info"><div class="ex-name">Hammer Curls</div><div class="ex-sets">3 sets · 8–10 reps</div></div>
+          <span class="ex-tag tag-rotation">Rotating</span><span class="ex-toggle">▾</span>
+        </div>
+        <div class="video-drawer">
+          <div class="video-wrap"><iframe src="https://www.youtube.com/embed/zC3nLlEvin4" allowfullscreen loading="lazy"></iframe></div>
+          <p class="video-tip"><strong>Nippard cues:</strong> Neutral grip, brachialis thickness focus.</p>
+        </div>
+      </div>
+    </div>
+    <div class="phase-content" id="p3b">
+      <div class="exercise-card" onclick="toggle(this)" style="margin-bottom:10px">
+        <div class="exercise-header">
+          <div class="ex-number">A</div>
+          <div class="ex-info"><div class="ex-name">Cable Curls</div><div class="ex-sets">3 sets · 10–12 reps</div></div>
+          <span class="ex-tag tag-rotation">Rotating</span><span class="ex-toggle">▾</span>
+        </div>
+        <div class="video-drawer">
+          <div class="video-wrap"><iframe src="https://www.youtube.com/embed/NFzTWp2qpiE" allowfullscreen loading="lazy"></iframe></div>
+          <p class="video-tip"><strong>Nippard cues:</strong> Constant tension throughout the rep.</p>
+        </div>
+      </div>
+      <div class="exercise-card" onclick="toggle(this)">
+        <div class="exercise-header">
+          <div class="ex-number">B</div>
+          <div class="ex-info"><div class="ex-name">Concentration Curls</div><div class="ex-sets">3 sets · 10–12 reps</div></div>
+          <span class="ex-tag tag-rotation">Rotating</span><span class="ex-toggle">▾</span>
+        </div>
+        <div class="video-drawer">
+          <div class="video-wrap"><iframe src="https://www.youtube.com/embed/Jvj2wV0vOFU" allowfullscreen loading="lazy"></iframe></div>
+          <p class="video-tip"><strong>Nippard cues:</strong> Pure isolation. Peak contraction, full stretch.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================== DAY 5: LOWER B ======================== -->
+<div class="day-panel" id="d5">
+  <div class="day-header">
+    <div>
+      <div class="day-label">Day 5</div>
+      <div class="day-title lower">LOWER B</div>
+    </div>
+    <span class="day-badge badge-lower">Posterior Focus</span>
+  </div>
+
+  <div class="section-label">Primary Compound</div>
+
+  <div class="exercise-card" onclick="toggle(this)">
+    <div class="exercise-header">
+      <div class="ex-number">01</div>
+      <div class="ex-info">
+        <div class="ex-name">Hip Thrust</div>
+        <div class="ex-sets">3–4 sets · 8–12 reps · 2 min rest</div>
+      </div>
+      <span class="ex-tag tag-kept">Kept</span>
+      <span class="ex-toggle">▾</span>
+    </div>
+    <div class="video-drawer">
+      <div class="video-wrap"><iframe src="https://www.youtube.com/embed/xDmFkJxPzeM" allowfullscreen loading="lazy"></iframe></div>
+      <p class="video-tip"><strong>Nippard cues:</strong> Shoulder blades on bench edge, bar at hip crease. Drive hips up and squeeze glutes hard at top. Chin tucked — don't hyperextend lower back. Nippard rates this as the top glute builder.</p>
+    </div>
+  </div>
+
+  <div class="exercise-card" onclick="toggle(this)">
+    <div class="exercise-header">
+      <div class="ex-number">02</div>
+      <div class="ex-info">
+        <div class="ex-name">Romanian Deadlift (RDL)</div>
+        <div class="ex-sets">3 sets · 8–10 reps · 2 min rest</div>
+      </div>
+      <span class="ex-tag tag-kept">Kept</span>
+      <span class="ex-toggle">▾</span>
+    </div>
+    <div class="video-drawer">
+      <div class="video-wrap"><iframe src="https://www.youtube.com/embed/JCXUYuzwNrM" allowfullscreen loading="lazy"></iframe></div>
+      <p class="video-tip"><strong>Nippard cues:</strong> Second time hitting RDL this week for hamstring frequency. Same cues — push hips back, feel the stretch, neutral spine. Load the hamstrings under length.</p>
+    </div>
+  </div>
+
+  <div class="section-label">Isolation & Accessories</div>
+
+  <div class="exercise-card" onclick="toggle(this)">
+    <div class="exercise-header">
+      <div class="ex-number">03</div>
+      <div class="ex-info">
+        <div class="ex-name">Seated Leg Curls</div>
+        <div class="ex-sets">3 sets · 10–15 reps · 60 sec rest</div>
+      </div>
+      <span class="ex-tag tag-kept">Kept</span>
+      <span class="ex-toggle">▾</span>
+    </div>
+    <div class="video-drawer">
+      <div class="video-wrap"><iframe src="https://www.youtube.com/embed/1Tq3QdYUuHs" allowfullscreen loading="lazy"></iframe></div>
+      <p class="video-tip"><strong>Nippard cues:</strong> Hitting hamstrings twice weekly is a key Nippard principle. Seated keeps hamstrings in a long position — prioritize the full stretch at the top.</p>
+    </div>
+  </div>
+
+  <div class="exercise-card" onclick="toggle(this)">
+    <div class="exercise-header">
+      <div class="ex-number">04</div>
+      <div class="ex-info">
+        <div class="ex-name">Leg Press (High Foot Placement)</div>
+        <div class="ex-sets">3 sets · 10–15 reps · 90 sec rest</div>
+      </div>
+      <span class="ex-tag tag-new">New</span>
+      <span class="ex-toggle">▾</span>
+    </div>
+    <div class="video-drawer">
+      <div class="video-wrap"><iframe src="https://www.youtube.com/embed/IZxyjW7MPJQ" allowfullscreen loading="lazy"></iframe></div>
+      <p class="video-tip"><strong>Nippard cues:</strong> High foot placement on this day shifts emphasis to glutes and hamstrings vs Lower A's quad focus. Higher reps here as a volume finisher.</p>
+    </div>
+  </div>
+
+  <div class="exercise-card" onclick="toggle(this)">
+    <div class="exercise-header">
+      <div class="ex-number">05</div>
+      <div class="ex-info">
+        <div class="ex-name">Abductors (Machine)</div>
+        <div class="ex-sets">3 sets · 15–20 reps · 60 sec rest</div>
+      </div>
+      <span class="ex-tag tag-kept">Kept</span>
+      <span class="ex-toggle">▾</span>
+    </div>
+    <div class="video-drawer">
+      <div class="video-wrap"><iframe src="https://www.youtube.com/embed/Ywno2tBNpkY" allowfullscreen loading="lazy"></iframe></div>
+      <p class="video-tip"><strong>Nippard cues:</strong> Squeeze glute med at peak. Controlled tempo both ways — don't swing.</p>
+    </div>
+  </div>
+
+  <div class="exercise-card" onclick="toggle(this)">
+    <div class="exercise-header">
+      <div class="ex-number">06</div>
+      <div class="ex-info">
+        <div class="ex-name">Standing Calf Raises</div>
+        <div class="ex-sets">4 sets · 10–12 reps · 60 sec rest</div>
+      </div>
+      <span class="ex-tag tag-kept">Kept</span>
+      <span class="ex-toggle">▾</span>
+    </div>
+    <div class="video-drawer">
+      <div class="video-wrap"><iframe src="https://www.youtube.com/embed/JbyjNymZOt0" allowfullscreen loading="lazy"></iframe></div>
+      <p class="video-tip"><strong>Nippard cues:</strong> Full stretch at bottom every rep — the most important part. 2-sec up, 3-sec down. Hitting calves twice a week with this slow tempo is the Nippard approach.</p>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<script>
+  function showDay(id) {
+    document.querySelectorAll('.day-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.day-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    const idx = ['d1','d2','d3','d4','d5'].indexOf(id);
+    document.querySelectorAll('.day-btn')[idx].classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function toggle(card) {
+    const isOpen = card.classList.contains('open');
+    const panel = card.closest('.day-panel, .rotation-block');
+    panel.querySelectorAll('.exercise-card.open').forEach(c => c.classList.remove('open'));
+    if (!isOpen) card.classList.add('open');
+  }
+
+  function showPhase(e, id) {
+    e.stopPropagation();
+    const block = e.target.closest('.rotation-block');
+    block.querySelectorAll('.phase-tab').forEach(t => t.classList.remove('active'));
+    block.querySelectorAll('.phase-content').forEach(c => c.classList.remove('active'));
+    e.target.classList.add('active');
+    document.getElementById(id).classList.add('active');
+  }
+</script>
+</body>
+</html>
